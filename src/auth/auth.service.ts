@@ -51,4 +51,15 @@ export class AuthService {
     });
     return { accessToken };
   }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      omit: { passwordHash: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    return user;
+  }
 }
