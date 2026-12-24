@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { ListContactsQueryDto } from './dto/list-contacts-query.dto';
 import { UpdateContactDto } from './dto/update-contact.dto';
+import { paginationMeta } from '../common/pagination';
 
 @Injectable()
 export class ContactsService {
@@ -41,10 +42,7 @@ export class ContactsService {
       this.prisma.contact.count({ where }),
     ]);
 
-    return {
-      data,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
-    };
+    return { data, meta: paginationMeta(total, page, limit) };
   }
 
   async findOne(id: string) {
