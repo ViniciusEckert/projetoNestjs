@@ -9,8 +9,14 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtPayload } from '../auth/jwt-auth.guard';
+import type { Message } from '../generated/prisma/client';
 
 export const ATTENDANTS_ROOM = 'attendants';
+
+export interface MessageCreatedPayload {
+  message: Message;
+  contact: { id: string; name: string; phone: string };
+}
 
 @WebSocketGateway()
 export class RealtimeGateway
@@ -52,6 +58,10 @@ export class RealtimeGateway
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Desconectado: ${client.id}`);
+  }
+
+  emitMessageCreated(payload: MessageCreatedPayload) {
+    this.server.to(ATTENDANTS_ROOM).emit('message.created', payload);
   }
 
   private extractToken(socket: Socket): string | undefined {
