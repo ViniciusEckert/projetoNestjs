@@ -4,6 +4,7 @@ import { paginationMeta } from '../common/pagination';
 import { ConversationsService } from '../conversations/conversations.service';
 import type { MessageDirection } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 interface CreateMessageInput {
   conversationId: string;
@@ -17,6 +18,7 @@ export class MessagesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversations: ConversationsService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async create(input: CreateMessageInput) {
@@ -41,6 +43,12 @@ export class MessagesService {
         data: { updatedAt: new Date() },
       }),
     ]);
+
+    // Só avisamos os atendentes depois que a transação foi confirmada.
+    this.realtime.emitMessageCreated({
+      message,
+      contact: conversation.contact,
+    });
 
     return message;
   }
