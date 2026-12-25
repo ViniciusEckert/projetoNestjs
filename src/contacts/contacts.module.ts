@@ -8,5 +8,6 @@ import { ContactsService } from './contacts.service';
   imports: [PrismaModule, AuthModule],
   controllers: [ContactsController],
   providers: [ContactsService],
+  exports: [ContactsService],
 })
 export class ContactsModule {}

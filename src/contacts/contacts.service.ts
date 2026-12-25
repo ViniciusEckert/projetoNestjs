@@ -21,6 +21,14 @@ export class ContactsService {
     }
   }
 
+    findOrCreateByPhone(phone: string, name?: string) {
+    return this.prisma.contact.upsert({
+      where: { phone },
+      update: {},
+      create: { phone, name: name ?? phone },
+    });
+  }
+
   async findAll(query: ListContactsQueryDto) {
     const { page, limit, search } = query;
     const where = search
