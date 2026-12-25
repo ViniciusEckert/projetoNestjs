@@ -7,6 +7,11 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import {
+  PHONE_MESSAGE,
+  PHONE_PATTERN,
+  normalizePhone,
+} from '../../common/phone';
 
 export class CreateContactDto {
   @IsString()
@@ -14,12 +19,8 @@ export class CreateContactDto {
   @MaxLength(100)
   name!: string;
 
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.replace(/[\s().-]/g, '') : value,
-  )
-  @Matches(/^\+?[1-9]\d{7,14}$/, {
-    message: 'phone deve estar no formato internacional, ex.: +5541999998888',
-  })
+  @Transform(normalizePhone)
+  @Matches(PHONE_PATTERN, { message: PHONE_MESSAGE })
   phone!: string;
 
   @IsOptional()

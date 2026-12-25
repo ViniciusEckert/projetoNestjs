@@ -71,6 +71,17 @@ export class ConversationsService {
     return conversation;
   }
 
+    async findOrCreateOpenForContact(contactId: string) {
+    const open = await this.prisma.conversation.findFirst({
+      where: { contactId, status: 'OPEN' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (open) {
+      return open;
+    }
+    return await this.prisma.conversation.create({ data: { contactId } });
+  }
+
   async update(id: string, dto: UpdateConversationDto) {
     const current = await this.findOne(id);
 

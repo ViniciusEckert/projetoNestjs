@@ -12,4 +12,5 @@ export const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, 'use um formato como 15m, 1h ou 1d')
     .default('1d'),
+  WEBHOOK_SECRET: z.string().min(32),
 });
