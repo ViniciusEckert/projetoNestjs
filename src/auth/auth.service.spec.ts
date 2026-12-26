@@ -77,7 +77,10 @@ describe('AuthService', () => {
       });
       jwtMock.signAsync.mockResolvedValue('token-falso');
 
-      const result = await service.login({ email: user.email, password: PASSWORD });
+      const result = await service.login({
+        email: user.email,
+        password: PASSWORD,
+      });
 
       expect(result).toEqual({ accessToken: 'token-falso' });
       expect(jwtMock.signAsync).toHaveBeenCalledWith({
