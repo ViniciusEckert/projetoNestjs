@@ -1,132 +1,225 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Atendimento API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API de atendimento ao cliente (backend), feita em **NestJS** como projeto de
+estudo e portfólio. Recebe mensagens de clientes por webhook, organiza em
+contatos e conversas, e avisa os atendentes em tempo real por WebSocket.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Projeto pessoal de estudo, sem uso em produção. Foi feito para aprender
+> NestJS, PostgreSQL/Prisma, autenticação JWT e WebSocket.
 
-## Description
+## O que faz
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Cadastro e login de atendentes (JWT).
+- CRUD de contatos, com busca e paginação.
+- Conversas por contato, com regra de **uma conversa aberta por contato**,
+  atribuição de atendente, fechamento e reabertura.
+- Mensagens dentro das conversas (envio pelo atendente, listagem paginada).
+- **Webhook público** que recebe mensagens de clientes, cria o contato e a
+  conversa se ainda não existirem e grava a mensagem.
+- **Tempo real:** atendentes conectados por socket.io recebem o evento
+  `message.created` a cada mensagem nova.
+- Documentação interativa em Swagger.
 
-## Project setup
+## Stack
 
-```bash
-$ npm install
+| Área | Tecnologia |
+| --- | --- |
+| Framework | NestJS 12 (CommonJS), TypeScript |
+| Banco | PostgreSQL + Prisma 7 (driver adapter `pg`) |
+| Autenticação | `@nestjs/jwt` + bcrypt, guard próprio (sem Passport) |
+| Validação | class-validator / class-transformer (DTOs); Zod nas variáveis de ambiente |
+| Documentação | Swagger (`@nestjs/swagger`) |
+| Tempo real | `@nestjs/websockets` + socket.io |
+| Testes | Jest (unitários) |
+
+## Estrutura
+
+```
+prisma/             schema e migrations
+scripts/            cliente de teste do WebSocket
+src/
+  auth/             registro, login, JwtAuthGuard
+  contacts/         CRUD de contatos
+  conversations/    conversas (regras de abertura/fechamento)
+  messages/         mensagens de uma conversa
+  webhooks/         entrada de mensagens de clientes + guard de segredo
+  realtime/         gateway socket.io (autenticado por JWT)
+  prisma/           PrismaService
+  config/           validação das variáveis de ambiente (Zod)
+  common/           paginação e normalização de telefone
 ```
 
-## Compile and run the project
+## Como rodar
+
+### Pré-requisitos
+
+- Node.js 24 (desenvolvido e testado com 24.x) e npm
+- Um PostgreSQL acessível (veja as opções abaixo)
+
+### Passo a passo
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+git clone https://github.com/ViniciusEckert/projetoNestjs.git
+cd projetoNestjs
+npm install
+cp .env.example .env        # depois edite o .env (veja "Variáveis de ambiente")
+npx prisma generate         # obrigatório: o client do Prisma não vai no repositório
+npx prisma migrate deploy   # cria as tabelas
+npm run start:dev
 ```
 
-## Run tests
+A API sobe em `http://localhost:8080` e o Swagger em `http://localhost:8080/api`.
+
+> `npx prisma generate` é necessário depois de clonar: o client gerado fica em
+> `src/generated` e está no `.gitignore`. Sem ele, o build e os testes falham.
+
+### Banco de dados
+
+Qualquer PostgreSQL serve: crie um banco e coloque a URL em `DATABASE_URL`.
+
+Para desenvolvimento local sem instalar o Postgres, o Prisma tem um servidor
+local (recurso em *preview*, pode ser instável):
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npx prisma dev --detach
 ```
 
-## Deployment
+Ele imprime a `DATABASE_URL` a usar no `.env`. Se ele parar (por exemplo, depois
+de reiniciar o computador), `npx prisma dev start default` sobe de novo.
+O plano é trocar isso por Postgres em Docker (veja o roadmap).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Variáveis de ambiente
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Copie `.env.example` para `.env`. O `.env` nunca vai para o Git. As variáveis
+são validadas na inicialização: se alguma estiver ausente ou inválida, a
+aplicação não sobe e diz qual.
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `DATABASE_URL` | sim | URL de conexão do PostgreSQL |
+| `JWT_SECRET` | sim | segredo do JWT, no mínimo 32 caracteres |
+| `WEBHOOK_SECRET` | sim | segredo do webhook, no mínimo 32 caracteres |
+| `JWT_EXPIRES_IN` | não | validade do token, ex.: `15m`, `1d` (padrão `1d`) |
+| `PORT` | não | porta da API (padrão `8080`) |
+| `NODE_ENV` | não | `development`, `test` ou `production` |
+| `CORS_ORIGIN` | não | origem do front (padrão `http://localhost:3000`). Validada, mas o CORS ainda não está ligado |
+
+Para gerar um segredo:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## API
 
-## Observability
+Documentação interativa: `http://localhost:8080/api` (JSON em `/api-json`).
+Para as rotas protegidas, faça login, copie o `accessToken` e use o botão
+**Authorize** do Swagger.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+| Método | Rota | Auth | Descrição |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | não | cria um atendente |
+| POST | `/auth/login` | não | devolve o `accessToken` |
+| GET | `/auth/me` | JWT | dados do usuário logado |
+| POST, GET | `/contacts` | JWT | cria / lista (busca por nome ou telefone, paginação) |
+| GET, PATCH, DELETE | `/contacts/:id` | JWT | detalhe / altera / remove |
+| POST, GET | `/conversations` | JWT | abre / lista (filtros `status`, `contactId`) |
+| GET, PATCH | `/conversations/:id` | JWT | detalhe / altera status ou atendente |
+| POST, GET | `/conversations/:id/messages` | JWT | envia / lista mensagens (mais novas primeiro) |
+| POST | `/webhooks/messages` | segredo | recebe mensagem de cliente |
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+Telefones usam o formato internacional, por exemplo `+5541999998888`
+(espaços, parênteses, pontos e hífens são removidos antes de validar).
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+### Exemplo: mensagem de um cliente pelo webhook
 
 ```bash
-$ npx @nestjs/observe link
+curl -X POST http://localhost:8080/webhooks/messages \
+  -H "Content-Type: application/json" \
+  -H "x-webhook-secret: $WEBHOOK_SECRET" \
+  -d '{"phone":"+5541999990001","name":"Maria","content":"Ola"}'
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Resposta: `{ "contactId": "...", "conversationId": "...", "messageId": "..." }`.
+Se o contato ou a conversa aberta não existirem, são criados.
 
-Or do it by hand:
+### Tempo real (WebSocket)
+
+O socket.io usa a mesma porta da API. A conexão exige o JWT do login em
+`auth.token` (ou no header `Authorization: Bearer ...`). Sem token válido, a
+conexão é recusada no handshake. Atendentes conectados recebem:
+
+```json
+{
+  "event": "message.created",
+  "message": { "id": "...", "content": "Ola", "direction": "INBOUND",
+               "conversationId": "...", "senderId": null, "createdAt": "..." },
+  "contact": { "id": "...", "name": "Maria", "phone": "+5541999990001" }
+}
+```
+
+(`event` é o nome do evento no socket; o payload é `{ message, contact }`.)
+
+Para ver isso funcionando, com a API no ar:
 
 ```bash
-$ npm install @nestjs/observe
+node scripts/ws-listen.mjs http://localhost:8080 "<accessToken>"
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+e envie uma mensagem pelo webhook ou por `POST /conversations/:id/messages`.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+## Testes
 
-## Resources
+```bash
+npm test
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+56 testes unitários (7 suítes), sem precisar de banco. Cobrem normalização de
+telefone, guards (webhook e JWT), `AuthService`, `ConversationsService` e
+`MessagesService`, incluindo as regras de negócio (conversa única aberta,
+conversa fechada, evento emitido só depois da transação).
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+`npm run test:e2e` roda apenas o teste de fumaça gerado pelo Nest: ele sobe a
+aplicação inteira e por isso precisa de `.env` e de um banco no ar. **Ainda não
+há testes de integração por rota.**
 
-## Support
+`npm run lint` (oxlint) e `npm run format` (prettier) também estão disponíveis.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Decisões de projeto
 
-## Stay in touch
+- **Guard JWT próprio, sem Passport:** menos camadas e fácil de explicar; o
+  algoritmo é fixado em HS256.
+- **Login sem vazar quais e-mails existem:** e-mail inexistente e senha errada
+  retornam o mesmo 401.
+- **Webhook protegido por segredo compartilhado**, comparado com
+  `crypto.timingSafeEqual` sobre hashes SHA-256 (tamanho fixo, sem erro nem
+  vazamento por tamanho).
+- **Autenticação do socket no handshake**, em um middleware do socket.io, e não
+  em `handleConnection`: o Nest não espera um `handleConnection` assíncrono, então
+  verificar ali deixaria o cliente conectado antes da verificação terminar.
+- **Evento `message.created` só depois da transação:** a mensagem e a atualização
+  da conversa são gravadas juntas; ninguém é avisado de algo que não foi gravado.
+- **Prisma 7 fixado em 7.10.1** (o client é gerado em `src/generated`, com driver
+  adapter `pg`) e `passwordHash` nunca sai nas respostas (`omit`).
+- **Variáveis de ambiente validadas no boot** (Zod): falha rápida com mensagem clara.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Limitações conhecidas
 
-## License
+- A regra de "uma conversa aberta por contato" é garantida só na aplicação, não
+  por uma restrição do banco; duas requisições simultâneas poderiam abrir duas.
+- O webhook não é idempotente: reenviar a mesma mensagem a duplica.
+- Todo atendente autenticado enxerga todos os contatos e conversas (sem papéis
+  nem permissões por conversa).
+- No WebSocket, todos os atendentes recebem todos os eventos (uma sala única).
+- O CORS (da API e do socket) ainda não usa `CORS_ORIGIN`.
+- Sem rate limit nem `helmet`.
+- Sem testes de integração por rota (dependem de um banco de teste separado).
+- Sem refresh token.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Roadmap
+
+- Postgres e Redis em Docker (`docker-compose`), Dockerfile da API.
+- Testes de integração com Supertest e banco de teste separado.
+- Cache de listagem com Redis.
+- GitHub Actions rodando os testes.
+- Rate limit, `helmet`, CORS, assinatura HMAC no webhook.
